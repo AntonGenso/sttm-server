@@ -13,6 +13,9 @@ router.use(authenticate, requireRole("admin"));
 router.get("/teachers", adminController.getTeachers);
 router.get("/teachers/:id", adminController.getTeacher);
 router.patch("/teachers/:id", adminController.updateTeacher);
+// Отдельный маршрут, а не поле в PATCH: смена пароля закрывает все сессии
+// учителя, и случайно прислать её вместе с правкой имени нельзя.
+router.put("/teachers/:id/password", adminController.setTeacherPassword);
 router.delete("/teachers/:id", adminController.deleteTeacher);
 
 router.get("/students", adminController.getStudents);

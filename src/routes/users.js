@@ -6,6 +6,13 @@ const { authenticate, requireRole } = require("../middleware/auth");
 // Свой профиль — до `/:id`, иначе «me» уедет в него как в идентификатор.
 router.get("/me", authenticate, usersController.getMyProfile);
 router.patch("/me", authenticate, usersController.updateMyProfile);
+// Ученики входят по PIN из игры — полноценный пароль меняют только в панели.
+router.put(
+  "/me/password",
+  authenticate,
+  requireRole("teacher", "admin"),
+  usersController.changeMyPassword,
+);
 router.get("/me/consents", authenticate, usersController.getMyConsents);
 router.post("/me/consents", authenticate, usersController.acceptMyConsents);
 

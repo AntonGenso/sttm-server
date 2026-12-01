@@ -6,6 +6,7 @@ const { normalizePhone, PHONE_ERROR } = require("../utils/phone");
 const { containsProfanity } = require("../utils/profanity");
 const { parseGrade, parseLetter, GRADE_MIN, GRADE_MAX } = require("../utils/classes");
 const { parseProfileInput } = require("../utils/profile");
+const { validatePassword } = require("../utils/password");
 
 const SCHOOL_NAME_MAX_LENGTH = 255;
 const CITY_NAME_MAX_LENGTH = 100;
@@ -178,7 +179,34 @@ const deleteUserFor = (role) => async (req, res) => {
   }
 };
 
+/**
+ * Админ задаёт учителю новый пароль — восстановления по почте или SMS нет, так
+ * что забытый пароль чинится здесь. Правила те же, что при регистрации.
+ */
+const setPasswordFor = (role) => async (req, res) => {
+  const id = readId(req.params.id);
+  if (!id) {
+    return res.status(400).json({ message: "Invalid id" });
+  }
+
+  const password = req.body?.password;
+  if (typeof password !== "string" || !password) {
+    return res.status(400).json({ message: "Password is required" });
+  }
+  const passwordError = validatePassword(password);
+  if (passwordError) {
+    return res.status(400).json({ message: passwordError });
+  }
+
+  try {
+    res.json(await services.setUserPassword(id, role, password));
+  } catch (error) {
+    fail(res, error, "Error changing the password");
+  }
+};
+
 const updateTeacher = updateUserFor("teacher");
+const setTeacherPassword = setPasswordFor("teacher");
 const updateStudent = updateUserFor("student");
 const deleteTeacher = deleteUserFor("teacher");
 const deleteStudent = deleteUserFor("student");
@@ -392,6 +420,7 @@ module.exports = {
   getTeachers,
   getTeacher,
   updateTeacher,
+  setTeacherPassword,
   deleteTeacher,
   getStudents,
   getStudent,

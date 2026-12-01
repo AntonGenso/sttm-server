@@ -1,4 +1,3 @@
-const jwt = require("jsonwebtoken");
 const services = require("../services/authService");
 const gameService = require("../services/gameService");
 const refreshTokenService = require("../services/refreshTokenService");
@@ -6,6 +5,7 @@ const legalService = require("../services/legalService");
 const { isLegalEnabled } = require("../config/legal");
 const consentService = require("../services/consentService");
 const { validatePassword } = require("../utils/password");
+const { signToken } = require("../utils/accessToken");
 const { normalizePhone, PHONE_ERROR } = require("../utils/phone");
 const { validateName } = require("../utils/name");
 const { normalizeInviteCode, isValidInviteCode } = require("../utils/classes");
@@ -15,19 +15,6 @@ const { parseProfileInput } = require("../utils/profile");
 // Game PIN: exactly four digits. Students never type a full password, so the
 // account password is the PIN (hashed like any other).
 const PIN_REGEX = /^\d{4}$/;
-
-const JWT_SECRET = process.env.JWT_SECRET || "dev-secret-change-me";
-// Short-lived on purpose: the access token is a cache of the user's roles, and
-// /auth/refresh re-reads roles from the DB every time it mints a new one. Keep
-// this small so a role change (e.g. granting a teacher) takes effect quickly.
-const JWT_EXPIRES_IN = process.env.JWT_ACCESS_EXPIRES_IN || "15m";
-
-const signToken = (user) =>
-  jwt.sign(
-    { sub: user.id, name: user.name, roles: user.roles ?? [] },
-    JWT_SECRET,
-    { expiresIn: JWT_EXPIRES_IN },
-  );
 
 /**
  * Builds the standard auth response: a short access token plus a freshly issued

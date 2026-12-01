@@ -113,8 +113,21 @@ const revokeRefreshToken = async (token) => {
   );
 };
 
+/**
+ * Ends every session of a user at once — used when the password changes, so a
+ * leaked or forgotten login stops working instead of living out its 30 days.
+ * Access tokens already handed out still run to their (short) expiry.
+ */
+const revokeAllForUser = async (userId, executor = pool) => {
+  await executor.query(
+    "UPDATE refresh_tokens SET revoked_at = NOW() WHERE user_id = ? AND revoked_at IS NULL",
+    [userId],
+  );
+};
+
 module.exports = {
   issueRefreshToken,
+  revokeAllForUser,
   rotateRefreshToken,
   revokeRefreshToken,
   REFRESH_TTL_DAYS,

@@ -1,5 +1,6 @@
 const pool = require("../config/db");
 const profileService = require("./profileService");
+const passwordService = require("./passwordService");
 const {
   normalizeCityName,
   normalizeSchoolName,
@@ -361,6 +362,16 @@ const requireUser = async (userId, role) => {
  * so the rules hold wherever the write came from: the school must belong to the
  * city, and changing the city drops a school that stayed behind in the old one.
  */
+/**
+ * Новый пароль для аккаунта из справочника. `requireUser` не пускает к админам:
+ * чужой пароль админа отсюда не сменить. Все сессии владельца закрываются.
+ */
+const setUserPassword = async (userId, role, password) => {
+  await requireUser(userId, role);
+  await passwordService.resetPassword(userId, password);
+  return { ok: true };
+};
+
 const updateUser = async (userId, role, { name, phone, cityId, schoolId, schoolName }) => {
   await requireUser(userId, role);
 
@@ -912,6 +923,7 @@ const removeEnrollment = async (enrollmentId) => {
 };
 
 module.exports = {
+  setUserPassword,
   getTeachers,
   getTeacher,
   getStudents,

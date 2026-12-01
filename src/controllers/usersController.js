@@ -2,7 +2,10 @@ const services = require("../services/usersService");
 const authService = require("../services/authService");
 const profileService = require("../services/profileService");
 const consentService = require("../services/consentService");
+const passwordService = require("../services/passwordService");
 const { parseProfileInput } = require("../utils/profile");
+const { validatePassword } = require("../utils/password");
+const { signToken } = require("../utils/accessToken");
 
 const getUsers = async (req, res) => {
   try {
@@ -60,6 +63,45 @@ const updateMyProfile = async (req, res) => {
   }
 };
 
+/**
+ * Смена своего пароля: текущий + новый. Остальные сессии закрываются, а эта
+ * получает свежую пару токенов в ответе — клиент кладёт её на место старой.
+ */
+const changeMyPassword = async (req, res) => {
+  const { currentPassword, newPassword } = req.body ?? {};
+
+  if (
+    typeof currentPassword !== "string" ||
+    !currentPassword ||
+    typeof newPassword !== "string" ||
+    !newPassword
+  ) {
+    return res
+      .status(400)
+      .json({ message: "Current and new password are required" });
+  }
+  const passwordError = validatePassword(newPassword);
+  if (passwordError) {
+    return res.status(400).json({ message: passwordError });
+  }
+
+  try {
+    const refreshToken = await passwordService.changeOwnPassword(
+      req.user.id,
+      currentPassword,
+      newPassword,
+    );
+    const user = await authService.getAuthUser(req.user.id);
+    res.json({ user, token: signToken(user), refreshToken });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    console.error(error);
+    res.status(500).json({ message: "Error changing password" });
+  }
+};
+
 /** Какие документы программы пользователь ещё не подтвердил. */
 const getMyConsents = async (req, res) => {
   try {
@@ -95,6 +137,7 @@ module.exports = {
   getUserById,
   getMyProfile,
   updateMyProfile,
+  changeMyPassword,
   getMyConsents,
   acceptMyConsents,
 };
